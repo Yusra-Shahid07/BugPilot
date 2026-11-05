@@ -50,11 +50,15 @@ const MOCK_BUG = {
 
 /* ---------- API functions ---------- */
 
-export async function generateBug(description, images = []) {
+// extra (optional): { clarifications: [{ question, answer }], currentBug } — Regenerate with answers
+export async function generateBug(description, images = [], extra = null) {
   if (USE_MOCK) {
     await delay(1000);
     if (mockError() === 'llm') {
       throw new ApiError('The AI could not generate the bug. Please try again.', 'LLM_FAILED');
+    }
+    if (extra?.clarifications?.length) {
+      return { ...extra.currentBug, needs_clarification: [] };
     }
     return structuredClone(MOCK_BUG);
   }
@@ -62,6 +66,10 @@ export async function generateBug(description, images = []) {
   const formData = new FormData();
   formData.append('description', description);
   images.forEach((file) => formData.append('images', file));
+  if (extra?.clarifications?.length) {
+    formData.append('clarifications', JSON.stringify(extra.clarifications));
+    formData.append('current_bug', JSON.stringify(extra.currentBug));
+  }
 
   return request('/api/generate', { method: 'POST', body: formData });
 }

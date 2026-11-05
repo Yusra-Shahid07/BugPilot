@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import SubmitForm from './components/SubmitForm.jsx';
 import ReviewScreen from './components/ReviewScreen.jsx';
 import { newStep } from './components/StepsEditor.jsx';
@@ -6,7 +6,7 @@ import { BugIcon, BackgroundShapes, CardCornerShapes, SuccessCircleIcon, ErrorCi
 import { generateBug, approveBug } from './api.js';
 
 // App ka naam sirf yahan aur index.html <title> mein hai
-const APP_NAME = 'AI Bug Logger';
+const APP_NAME = 'Bug Pilot';
 
 // AI response ko editable state mein badlo (steps ko stable id chahiye)
 function toEditableBug(data) {
@@ -31,18 +31,25 @@ export default function App() {
 
   const [saveStatus, setSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved' | 'error'
   const [savedId, setSavedId] = useState('');
+  const [bugVersion, setBugVersion] = useState(0); // naya bug aaye to Review screen ke jawab reset hon
+  const lastExtraRef = useRef(null); // Retry pe clarification ke jawab gum na hon
 
   // Generate aur Regenerate dono yahi use karte hain (original input state mein rehta hai)
-  async function runGenerate() {
+  // extra: { clarifications: [{ question, answer }], currentBug } — sirf jab user ne jawab diye hon
+  async function runGenerate(extra) {
+    const answers = extra && Array.isArray(extra.clarifications) ? extra : null;
+    lastExtraRef.current = answers;
     setGenerating(true);
     setGenerateError('');
     setSaveStatus('idle');
     try {
       const data = await generateBug(
         input.description.trim(),
-        input.images.map((img) => img.file)
+        input.images.map((img) => img.file),
+        answers
       );
       setBug(toEditableBug(data));
+      setBugVersion((v) => v + 1);
       setScreen('review');
     } catch (err) {
       setGenerateError(err.message || 'Could not generate the bug.');
@@ -111,7 +118,7 @@ export default function App() {
           <button
             type="button"
             className="btn btn-outline btn-banner"
-            onClick={runGenerate}
+            onClick={() => runGenerate(lastExtraRef.current)}
             disabled={generating}
           >
             {generating ? <Spinner /> : null}
@@ -148,6 +155,7 @@ export default function App() {
             />
           ) : (
             <ReviewScreen
+              key={bugVersion}
               bug={bug}
               setBug={setBug}
               onRegenerate={runGenerate}
@@ -157,7 +165,8 @@ export default function App() {
             />
           )}
         </main>
-          <CardCornerShapes />
+        <CardCornerShapes />
+
         {screen === 'review' && renderReviewBanner()}
       </div>
     </div>

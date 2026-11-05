@@ -609,11 +609,53 @@ textarea {
   color: var(--color-warn-title);
 }
 
+.clarification-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.clarification-hint {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
+
 .clarification-list {
   margin: 0;
   padding-left: 24px;
   font-size: 18px;
   color: var(--color-text);
+}
+
+.clarification-list li + li {
+  margin-top: 10px;
+}
+
+.clarification-input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-warn-border);
+  border-radius: 10px;
+  background: var(--color-card-bg);
+  font-size: 16px;
+  outline: none;
+}
+
+.clarification-input::placeholder {
+  color: var(--color-placeholder);
+}
+
+.clarification-input:focus {
+  border-color: var(--color-input-focus);
+  box-shadow: 0 0 0 3px rgba(184, 146, 119, 0.18);
+}
+
+.clarification-input:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
 }
 
 /* ---------- Review actions ---------- */

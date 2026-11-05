@@ -21,6 +21,7 @@ export default function ReviewScreen({
 }) {
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [answers, setAnswers] = useState({}); // clarification sawalon ke jawab (index ke hisaab se)
 
   const saving = saveStatus === 'saving';
   const saved = saveStatus === 'saved';
@@ -40,13 +41,26 @@ export default function ReviewScreen({
     onApprove();
   }
 
+  const questions = bug.needs_clarification.filter((q) => String(q).trim());
+
+  // Jawab diye hon to AI usi bug ko jawabon ke saath update karta hai, warna naya bug banata hai
   function handleRegenerate() {
     setErrors({});
     setSubmitted(false);
-    onRegenerate();
+    const clarifications = questions
+      .map((question, i) => ({ question, answer: (answers[i] || '').trim() }))
+      .filter((c) => c.answer);
+    if (!clarifications.length) return onRegenerate();
+    onRegenerate({
+      clarifications,
+      currentBug: {
+        title: bug.title.trim(),
+        steps_to_reproduce: bug.steps.map((s) => s.text.trim()).filter(Boolean),
+        expected_result: bug.expected_result.trim(),
+        actual_result: bug.actual_result.trim(),
+      },
+    });
   }
-
-  const questions = bug.needs_clarification.filter((q) => String(q).trim());
 
   return (
     <div className="screen">
@@ -118,11 +132,23 @@ export default function ReviewScreen({
         {questions.length > 0 && (
           <div className="clarification">
             <WarningIcon />
-            <div>
+            <div className="clarification-body">
               <h2 className="clarification-title">Needs clarification</h2>
+              <p className="clarification-hint">Answer below and click Regenerate to update the bug.</p>
               <ul className="clarification-list">
                 {questions.map((q, i) => (
-                  <li key={i}>{q}</li>
+                  <li key={i}>
+                    <label htmlFor={`answer-${i}`}>{q}</label>
+                    <input
+                      id={`answer-${i}`}
+                      type="text"
+                      className="clarification-input"
+                      placeholder="Your answer (optional)"
+                      value={answers[i] || ''}
+                      onChange={(e) => setAnswers((prev) => ({ ...prev, [i]: e.target.value }))}
+                      disabled={locked}
+                    />
+                  </li>
                 ))}
               </ul>
             </div>
